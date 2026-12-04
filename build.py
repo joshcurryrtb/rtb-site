@@ -119,6 +119,9 @@ for page,body in sources:
         out=out[:f0]+ft+out[f1:]
     if page.startswith('bf-'): out=out.replace('<meta property="og:type"','<meta name="robots" content="noindex">\n<meta property="og:type"',1)  # Black Friday 2026 email pages, not for Google
     if page=='index': out=out.replace('https://rtbgym.com.au/index.html','https://rtbgym.com.au/')
+    if page in ('workshop','experience','experience-chelsea'):  # 5 Dec 2026 Josh: no workshops, no free class / free pass page. Old links go to the Reset.
+        dest='/reset-chelsea.html' if page=='experience-chelsea' else '/apply.html'
+        out=f'<!DOCTYPE html><html><head><meta charset="utf-8"><title>21 Day Strength Reset | RTB Gym</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url={dest}"><script>location.replace("{dest}"+location.search)</script></head><body><a href="{dest}">Continue to the 21 Day Strength Reset</a></body></html>'
     if page=='reset':  # 6 Oct 2026: the neutral apply page replaced the old 21 Day Reset page. The URL stays alive as a redirect for old ads, bios and Google.
         out='<!DOCTYPE html><html><head><meta charset="utf-8"><title>21 Day Strength Reset | RTB Gym</title><link rel="canonical" href="https://rtbgym.com.au/apply.html"><meta http-equiv="refresh" content="0;url=/apply.html"><script>location.replace("/apply.html"+location.search+(location.hash==="#book"?"#apply":location.hash))</script></head><body><a href="/apply.html">Continue to the 21 Day Strength Reset</a></body></html>'
     (docs/(page+'.html')).write_text(out); print(f'  docs/{page}.html  {len(out)//1024} KB')
@@ -135,7 +138,7 @@ for p in ['index','reset','experience','workshop','app','about','thanks','studio
 (bk/'index.html').write_text(t)
 (docs/'CNAME').write_text('rtbgym.com.au\n')
 (docs/'robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: https://rtbgym.com.au/sitemap.xml\n')
-pages=['','apply.html','experience.html','workshop.html','app.html','about.html','studio.html','privacy.html']
+pages=['','apply.html','app.html','about.html','studio.html','privacy.html']
 (docs/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'  <url><loc>https://rtbgym.com.au/{p}</loc></url>\n' for p in pages)+'</urlset>\n')
 (docs/'404.html').write_text('<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="2;url=/"><title>RTB Gym</title><style>body{font-family:system-ui;background:#F5F5F5;color:#000;display:grid;place-items:center;height:100vh;margin:0;text-align:center}</style></head><body><div><h1>Page moved.</h1><p>Taking you to <a href="/">rtbgym.com.au</a>.</p></div></body></html>')
 print('redirects, booked, CNAME, robots, sitemap, 404 written')
