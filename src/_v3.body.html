@@ -222,6 +222,8 @@ let GYM=['windsor','chelsea'].includes(P.get('gym'))?P.get('gym'):(DEF||ST.gym||
 ST.gym=GYM;
 ['source','medium','campaign','content','term'].forEach(k=>{const v=P.get('utm_'+k);if(v){ST.utm=ST.utm||{};ST.utm[k]=v.slice(0,100)}});
 if(P.get('utm_content')) ST.concept=P.get('utm_content').slice(0,60);
+/* Member referral link rtbgym.com.au/apply?ref=<code> (7 Dec 2026). Kept for this application so a later visit still credits the member. */
+{const r=(P.get('ref')||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);if(r.length>=4)ST.ref=r}
 save();
 const seg=()=>(GYM==='windsor'?'win':'ch')+'-'+({women:'f',men:'m',all:'a'})[G];
 
@@ -300,7 +302,7 @@ function draw(R,k){
   /* Give Meta the hashed contact details before Lead fires, so the server copy can match the person. */
   if(LIVE&&window.fbq){try{fbq('init',PIXEL,{em:e,fn:f.toLowerCase(),ph:d.replace(/^0/,'61').replace(/^4/,'614'),external_id:ST.sid})}catch(x){}}
   track('Lead','lead',{content_name:'RTB apply'});
-  CONTACT={step:'contact',sid:ST.sid,page:G,gym:GYM,first_name:f,email:e,phone:m,concept:ST.concept||'',utm:ST.utm||{},fbp:cookie('_fbp'),fbc:cookie('_fbc'),consent_version:CONSENT,page_url:location.origin+location.pathname,hp:q('.hp').value};
+  CONTACT={step:'contact',sid:ST.sid,page:G,gym:GYM,first_name:f,email:e,phone:m,concept:ST.concept||'',utm:ST.utm||{},fbp:cookie('_fbp'),fbc:cookie('_fbc'),consent_version:CONSENT,ref:ST.ref||'',page_url:location.origin+location.pathname,hp:q('.hp').value};
   send(CONTACT);
   track('SubmitApplication','sa',{coach:A.coach||'',high_frequency:A.hf||''});
   /* The backend has one free text field (why). The three answers go in as one labelled line the coach reads before the call. */
