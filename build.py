@@ -118,7 +118,13 @@ for page,body in sources:
         ft=re.sub(r' &middot; <a [^>]*>.*?</a>','',ft)
         out=out[:f0]+ft+out[f1:]
     if page.startswith('bf-'): out=out.replace('<meta property="og:type"','<meta name="robots" content="noindex">\n<meta property="og:type"',1)  # Black Friday 2026 email pages, not for Google
-    if page=='index': out=out.replace('https://rtbgym.com.au/index.html','https://rtbgym.com.au/')
+    if page=='index':
+        out=out.replace('https://rtbgym.com.au/index.html','https://rtbgym.com.au/')
+        # 14 Dec 2026 (Josh): his Instagram story links to the homepage and can't be changed, so visitors arriving from
+        # Instagram or Facebook (fbclid, utm_source, or their referrer) go straight to the 21 Day Reset page, query kept for tracking.
+        # Typed visits, Google and clicks inside the site still get the homepage. Runs first in <head>, before the pixels fire.
+        IGFB='''<script>(function(){var q=location.search,r=document.referrer;if(/[?&](fbclid=|utm_source=(ig|instagram|fb|facebook)(&|$))/i.test(q)||/^https?:\\/\\/([a-z0-9-]+\\.)*(instagram|facebook)\\.com(\\/|$)/i.test(r))location.replace('/apply.html'+q)})();</script>'''
+        out=out.replace('<meta charset="utf-8">','<meta charset="utf-8">\n'+IGFB,1)
     if page in ('workshop','experience','experience-chelsea'):  # 5 Dec 2026 Josh: no workshops, no free class / free pass page. Old links go to the Reset.
         dest='/reset-chelsea.html' if page=='experience-chelsea' else '/apply.html'
         out=f'<!DOCTYPE html><html><head><meta charset="utf-8"><title>21 Day Strength Reset | RTB Gym</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url={dest}"><script>location.replace("{dest}"+location.search)</script></head><body><a href="{dest}">Continue to the 21 Day Strength Reset</a></body></html>'
