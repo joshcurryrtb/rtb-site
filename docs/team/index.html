@@ -1,5 +1,5 @@
 <meta charset="utf-8">
-<title>RTB 21 Day Activation</title>
+<title>RTB Sales Board</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Epilogue:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -94,8 +94,8 @@ details.fin summary{cursor:pointer;font-family:'Anton';text-transform:uppercase;
 <script>
 const API = 'https://lilmmmxgoprrvsnrzppb.supabase.co/functions/v1/activation';
 const DEMO = null;
-const STEP_ORDER = ['d0','d1','d3','d7','d21'];
-const DAYLBL = {d0:'DAY 0',d1:'DAY 1',d3:'DAY 3',d7:'WEEK 2',d21:'DAY 21'};
+const STEP_ORDER = ['d0','d21']; // 15 Dec 2026: book the intro, then the membership call. The rest lives in the portal.
+const DAYLBL = {d0:'BOOK INTRO', d21:'MEMBERSHIP CALL'};
 let S = null, token = null, gymTab = 'all', openId = null, demoAs = null;
 
 const $ = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content; };
@@ -131,33 +131,22 @@ function stateOf(j){
 function ownersOf(m, k){
   const who = step(k).who, staff = S.staff;
   if (who === 'onboard') return staff.filter(p => p.onboards);
+  if (who === 'closer') { const c = staff.filter(p => p.key === 'newcoach'); return c.length ? c : staff.filter(p => p.onboards); }
   if (who === 'coach') { const c = staff.find(p => p.id === m.coach_id); return c ? [c] : staff.filter(p => p.onboards); }
   const f = staff.filter(p => p.followup_gym === m.gym);
   return f.length ? f : staff.filter(p => p.role === 'owner');
 }
 const iOwn = (m, k) => ownersOf(m, k).some(p => p.id === S.me.id);
-const canPickCoach = () => S.me.onboards || S.me.role === 'owner';
+const canPickCoach = () => S.me.onboards || S.me.role === 'owner'; // still used for the gym switch
 const coachesFor = (m) => S.staff.filter(p => p.role === 'coach' && (p.gym === m.gym || p.gym === 'both'));
 const coachNote = (m) => `<div class="cnote"><p class="label">Notes from onboarding</p><p>${esc(m.coach_note)}</p></div>`;
-function firstClassForm(m){
-  const f = $(`<div class="fc"><div class="fcrow"><label class="label" for="fd_${m.id}">First class</label><input class="inp" type="date" id="fd_${m.id}" value="${m.first_class || m.next_booking || m.start_date || ''}"></div>
-    <div class="fcrow"><label class="label" for="fc_${m.id}">Coach of that class</label><select class="inp" id="fc_${m.id}"><option value="">Pick the coach</option>${coachesFor(m).map(c => `<option value="${c.id}" ${c.id === m.coach_id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
-    <div class="fcrow wide"><label class="label" for="fn_${m.id}">Notes for the coach (goal, injuries, nerves, anything they should know)</label><textarea class="inp" id="fn_${m.id}" rows="2" placeholder="e.g. Goal: lose 8kg for a wedding. Sore left knee, go easy on deep squats.">${esc(m.coach_note || '')}</textarea></div>
-    <button class="btn solid">${m.coach_id ? 'Update and tell coach' : 'Save and tell coach'}</button></div>`).firstElementChild;
-  f.querySelector('button').onclick = async (e) => {
-    const coach = f.querySelector('select').value, date = f.querySelector('input[type=date]').value, note = f.querySelector('textarea').value.trim();
-    if (!coach) return toast('Pick the coach first');
-    e.target.disabled = true;
-    await run(() => call({action: 'first_class', member_id: m.id, coach_id: coach, date, note}), 'Saved');
-  };
-  return f;
-}
 function myJobs(){
   const out = [];
   for (const m of S.members) {
     if (m.outcome || !m.in_latest_sync) continue;
     if (gymTab !== 'all' && m.gym !== gymTab) continue;
     for (const j of jobsOf(m.id)) {
+      if (!j.live) continue;
       const st = stateOf(j);
       if ((st === 'today' || st === 'late') && iOwn(m, j.step)) out.push({m, j, st});
     }
@@ -186,31 +175,12 @@ function render(){
   // today
   const sec = $(`<section><h2>Today <span class="n">${jobs.length}</span></h2><div id="jobs"></div></section>`);
   const box = sec.querySelector('#jobs');
-  if (!jobs.length) box.append($(`<div class="empty">Nothing due. Go sell a membership in class.</div>`));
+  if (!jobs.length) box.append($(`<div class="empty">Nothing to do. Intros are booked and membership calls are made.</div>`));
   for (const {m, j, st} of jobs) box.append(jobCard(m, j, st));
   app.append(sec);
 
-  // onboarder: first class not set yet. Owner: who is behind
-  const vis = S.members.filter(m => m.in_latest_sync && !m.outcome && (gymTab === 'all' || m.gym === gymTab));
-  if (canPickCoach()) {
-    const noCoach = vis.filter(m => !m.coach_id && !m.sessions_done && !m.outcome);
-    if (noCoach.length) {
-      const s2 = $(`<section><h2>First class not set <span class="n">${noCoach.length}</span></h2><div class="people"></div></section>`);
-      noCoach.forEach(m => s2.querySelector('.people').append(personRow(m)));
-      app.append(s2);
-    }
-  }
-  if (owner) {
-    const counts = S.staff.filter(p => p.id !== me.id).map(p => {
-      let n = 0;
-      for (const m of vis) for (const j of jobsOf(m.id)) if (stateOf(j) === 'late' && ownersOf(m, j.step).some(o => o.id === p.id)) n++;
-      return {p, n};
-    });
-    app.append($(`<section><h2>Overdue by person</h2><div class="behind">${counts.map(({p, n}) => `<div class="stat"><b class="${n ? 'red' : ''}">${n}</b><span>${esc(p.name)}</span></div>`).join('')}</div></section>`));
-  }
-
   // people on the Reset
-  const mineFirst = (m) => STEP_ORDER.some(k => iOwn(m, k) && ['today','late'].includes(stateOf(jobOf(m.id, k)))) ? 0 : 1;
+  const mineFirst = (m) => m.needs_intro ? 0 : 1;
   const active = S.members.filter(m => m.in_latest_sync && !m.outcome && (gymTab === 'all' || m.gym === gymTab))
     .sort((a, b) => mineFirst(a) - mineFirst(b) || (a.start_date || '').localeCompare(b.start_date || ''));
   const s3 = $(`<section><h2>On the Reset <span class="n">${active.length}</span></h2><div class="people"></div></section>`);
@@ -236,11 +206,9 @@ function jobCard(m, j, st){
       <span class="meta">${m.gym === 'windsor' ? 'Windsor' : 'Chelsea'}${m.coach_id ? ' · first class with ' + esc(staffName(m.coach_id)) : ''}</span></div>
     <h3>${esc(sp.title)}</h3><p class="what">${esc(sp.what)}</p>
     ${m.coach_note && j.step !== 'd0' ? coachNote(m) : ''}
-    ${j.step === 'd0' ? `<p class="what"><b style="color:var(--ink)">Booked so far: ${m.sessions_booked + m.sessions_done}</b> of 3${m.phone ? ' · ' + esc(m.phone) : ''}</p>` : ''}
     ${sp.script ? `<div class="script">${esc(fill(sp.script, m))}</div>` : ''}
     ${j.note ? `<p class="what">${esc(j.note)}</p>` : ''}
     <div class="acts"></div></div>`);
-  if (j.step === 'd0' && canPickCoach()) el.querySelector('.acts').before(firstClassForm(m));
   el.querySelector('.acts').append(actions(m, j, sp));
   el.querySelector('.name').style.cursor = 'pointer';
   el.querySelector('.name').onclick = () => openDrawer(m.id);
@@ -261,9 +229,9 @@ function actions(m, j, sp){
 function personRow(m){
   const day = dayOfTrial(m);
   const el = $(`<button class="person"><div><div class="nm">${esc(m.first_name)} ${esc(m.last_name)}</div>
-    <div class="sub">${m.gym === 'windsor' ? 'Windsor' : 'Chelsea'} · ${m.coach_id ? 'first class ' + fmtDay(m.first_class || m.start_date) + ' with ' + esc(staffName(m.coach_id)) : m.sessions_done ? 'already training' : '<span style="color:var(--red)">first class not set</span>'} · ${day === null ? '' : day < 1 ? 'starts ' + fmtDay(m.first_class || m.start_date) : day > 21 ? 'trial ended' : 'day ' + day + ' of 21'}</div></div>
+    <div class="sub">${m.gym === 'windsor' ? 'Windsor' : 'Chelsea'} · ${m.sessions_done ? 'already training' : m.needs_intro ? '<span style="color:var(--red)">no intro booked</span>' : m.next_booking ? 'booked ' + fmtDay(m.next_booking) : 'nothing booked'} · ${day === null ? '' : day < 1 ? 'starts ' + fmtDay(m.first_class || m.start_date) : day > 21 ? 'trial ended' : 'day ' + day + ' of 21'}</div></div>
     <div>${m.outcome === 'joined' ? '<span class="chip ok">Joined</span>' : m.outcome === 'not_joined' ? '<span class="chip">Didn\'t join</span>' : `<span class="chip">${m.sessions_done} done · ${m.sessions_booked} booked</span>`}</div>
-    <div class="track">${STEP_ORDER.map(k => `<span class="dot ${stateOf(jobOf(m.id, k))}">${DAYLBL[k].replace('DAY ', 'D').replace('WEEK ', 'W')}</span>`).join('')}</div></button>`);
+</button>`);
   el.firstChild.onclick = () => openDrawer(m.id);
   return el;
 }
@@ -280,16 +248,16 @@ function openDrawer(id){
     <div class="facts">${m.phone ? `<a class="btn" href="tel:${esc(m.phone)}">${esc(m.phone)}</a>` : '<span class="chip warn">No phone in Hapana</span>'}
       <span class="chip">${m.sessions_done} done</span><span class="chip">${m.sessions_booked} booked</span>
       ${m.next_booking ? `<span class="chip">Next: ${fmtDay(m.next_booking)}</span>` : '<span class="chip warn">Nothing booked</span>'}</div>
-    <div id="fcbox">${canPickCoach() ? '' : `<p class="label" style="margin-top:14px">First class: ${m.coach_id ? fmtDay(m.first_class || m.start_date) + ' with ' + esc(staffName(m.coach_id)) : m.sessions_done ? 'already done' : 'not set yet'}</p>${m.coach_note ? coachNote(m) : ''}`}</div>
+    <div id="fcbox"></div>
     <div id="steps"></div>
     <div class="outcome"><h3>${m.outcome ? (m.outcome === 'joined' ? 'Joined' : "Didn't join") : 'Did they join?'}</h3>
-      <p class="what" style="color:var(--grey);font-size:14px">Sold in class on any day? Mark it here and the rest of the sequence stops.</p>
+      <p class="what" style="color:var(--grey);font-size:14px">Mark it here once they decide.</p>
       <textarea id="onote" rows="2" placeholder="Note (which membership, or why not)">${esc(m.outcome_note || '')}</textarea>
       <div class="acts">${m.outcome ? `<button class="btn ghost" data-o="">Undo</button>` : `<button class="btn solid" data-o="joined">Joined</button><button class="btn" data-o="not_joined">Didn't join</button>`}</div></div>
   </aside>`);
   const steps = d.querySelector('#steps');
   for (const k of STEP_ORDER) {
-    const j = jobOf(m.id, k); if (!j) continue;
+    const j = jobOf(m.id, k); if (!j || (!j.live && k === 'd0')) continue;
     const sp = step(k), st = stateOf(j);
     const lbl = {done: 'Done' + (j.done_by ? ' · ' + staffName(j.done_by) : ''), skip: j.note || 'Skipped', late: 'Overdue', today: 'Due today', upcoming: fmtDay(j.due_date)}[st];
     const box = $(`<div class="step ${st === 'done' || st === 'skip' ? 'done' : ''}"><div class="row"><span class="daypill" style="${st === 'late' ? 'background:var(--red);color:#fff' : ''}">${DAYLBL[k]}</span><b>${esc(sp.title)}</b><span class="st" style="${st === 'late' ? 'color:var(--red)' : ''}">${esc(lbl)}</span></div>
@@ -307,7 +275,7 @@ function openDrawer(id){
   if (canPickCoach()) {
     const g = $(`<div class="tabs" style="margin-top:14px;align-items:center"><span class="label" style="margin-right:4px">Trains at</span>${[['windsor','Windsor'],['chelsea','Chelsea']].map(([k,l]) => `<button class="tab ${m.gym === k ? 'on' : ''}" data-gym="${k}">${l}</button>`).join('')}</div>`);
     g.querySelectorAll('[data-gym]').forEach(b => b.onclick = () => b.dataset.gym !== m.gym && run(() => call({action: 'gym', member_id: m.id, gym: b.dataset.gym}), 'Moved to ' + b.textContent));
-    document.getElementById('fcbox').append(g, firstClassForm(m));
+    document.getElementById('fcbox').append(g);
   }
   document.querySelectorAll('.outcome [data-o]').forEach(b => b.onclick = async () => {
     await run(() => call({action: 'outcome', member_id: m.id, outcome: b.dataset.o || null, note: document.getElementById('onote').value}), b.dataset.o === 'joined' ? 'Nice work' : 'Saved');
