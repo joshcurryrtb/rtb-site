@@ -77,6 +77,11 @@ h1 .kick,h2 .kick{display:block;color:var(--grey)}
 .ba img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block;background:#eee}
 .ba-note{font-size:15px;color:var(--grey);margin-top:14px}
 .revwrap{margin-top:32px}
+.phones{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
+@media(max-width:700px){.phones{grid-template-columns:1fr 1fr}.phones figure:last-child{display:none}}
+.phones figure{margin:0}
+.phones img{width:100%;display:block;border:8px solid #000;border-radius:28px;background:#000;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.phones figcaption{font:600 15px 'Epilogue',sans-serif;text-transform:uppercase;letter-spacing:.05em;margin-top:12px;text-align:center}
 </style>
 </head>
 <body data-page="challenge-call">
@@ -132,6 +137,7 @@ h1 .kick,h2 .kick{display:block;color:var(--grey)}
       <li>Classes capped at 12, so you are actually coached every set.</li>
       <li>No cardio. No random workouts.</li>
     </ul>
+    <div class="phones"><figure><img src="/img/portal-home.jpg" alt="RTB app: Your training" loading="lazy"><figcaption>Your training</figcaption></figure><figure><img src="/img/portal-challenge.jpg" alt="RTB app: Challenge leaderboard" loading="lazy"><figcaption>Challenge leaderboard</figcaption></figure><figure><img src="/img/portal-nutrition.jpg" alt="RTB app: Nutrition with Liz" loading="lazy"><figcaption>Nutrition with Liz</figcaption></figure></div>
   </div>
 </section>
 <section class="alt">
